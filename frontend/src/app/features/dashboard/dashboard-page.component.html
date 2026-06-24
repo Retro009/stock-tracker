@@ -1,0 +1,184 @@
+<section class="dashboard-shell">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Portfolio workspace</p>
+      <h1>Welcome back, {{ authService.user()?.fullName }}</h1>
+      <p class="subtitle">Manage current holdings and record the trades you made during the day.</p>
+    </div>
+    <button class="ghost-btn" type="button" (click)="logout()">Logout</button>
+  </header>
+
+  @if (statusMessage()) {
+    <p class="status-banner success">{{ statusMessage() }}</p>
+  }
+  @if (errorMessage()) {
+    <p class="status-banner error">{{ errorMessage() }}</p>
+  }
+
+  <section class="grid-layout">
+    <article class="card portfolio-card">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Portfolios</p>
+          <h2>Your spaces</h2>
+        </div>
+        <span class="pill">{{ portfolios().length }} total</span>
+      </div>
+
+      <div class="portfolio-list">
+        @for (portfolio of portfolios(); track portfolio.id) {
+          <button
+            type="button"
+            class="portfolio-item"
+            [class.active]="portfolio.id === activePortfolio?.id"
+            (click)="selectPortfolio(portfolio)"
+          >
+            <strong>{{ portfolio.name }}</strong>
+            <span>{{ portfolio.baseCurrency }}</span>
+          </button>
+        }
+      </div>
+
+      <form class="inline-form" [formGroup]="portfolioForm" (ngSubmit)="createPortfolio()">
+        <input type="text" formControlName="name" placeholder="New portfolio name" />
+        <input type="text" formControlName="baseCurrency" placeholder="USD" />
+        <button class="primary-btn" type="submit">Create</button>
+      </form>
+    </article>
+
+    <article class="card">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Holdings</p>
+          <h2>Current positions</h2>
+        </div>
+        @if (activePortfolio) {
+          <span class="pill">{{ activePortfolio.name }}</span>
+        }
+      </div>
+
+      <form class="data-form" [formGroup]="holdingForm" (ngSubmit)="saveHolding()">
+        <input type="text" formControlName="symbol" placeholder="AAPL" />
+        <input type="number" formControlName="quantity" placeholder="Quantity" step="0.0001" />
+        <input type="number" formControlName="totalCost" placeholder="Total cost" step="0.01" />
+        <button class="primary-btn" type="submit">
+          {{ editingHoldingId ? 'Update holding' : 'Add holding' }}
+        </button>
+        @if (editingHoldingId) {
+          <button class="ghost-btn" type="button" (click)="resetHoldingForm()">Cancel</button>
+        }
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>Quantity</th>
+              <th>Total Cost</th>
+              <th>Avg Cost</th>
+              <th>Updated</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (holding of holdings(); track holding.id) {
+              <tr>
+                <td>{{ holding.symbol }}</td>
+                <td>{{ holding.quantity | number: '1.2-4' }}</td>
+                <td>{{ holding.totalCost | number: '1.2-2' }}</td>
+                <td>{{ holding.averageCostPerQty | number: '1.2-4' }}</td>
+                <td>{{ holding.updatedAt | date: 'medium' }}</td>
+                <td class="actions">
+                  <button type="button" (click)="editHolding(holding)">Edit</button>
+                  <button type="button" (click)="deleteHolding(holding.id)">Delete</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-cell">No holdings yet for this portfolio.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card full-width">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Trades</p>
+          <h2>Day-wise trade log</h2>
+        </div>
+
+        <div class="trade-filter">
+          <input #tradeDateInput type="date" [value]="tradeFilter()" />
+          <button type="button" class="ghost-btn" (click)="applyTradeDateFilter(tradeDateInput.value)">
+            Filter
+          </button>
+          <button type="button" class="ghost-btn" (click)="clearTradeDateFilter()">Clear</button>
+        </div>
+      </div>
+
+      <form class="trade-form" [formGroup]="tradeForm" (ngSubmit)="saveTrade()">
+        <input type="text" formControlName="symbol" placeholder="MSFT" />
+        <select formControlName="tradeType">
+          <option value="BUY">BUY</option>
+          <option value="SELL">SELL</option>
+        </select>
+        <input type="number" formControlName="quantity" placeholder="Quantity" step="0.0001" />
+        <input type="number" formControlName="pricePerQty" placeholder="Price per qty" step="0.01" />
+        <input type="date" formControlName="tradeDate" />
+        <input type="text" formControlName="notes" placeholder="Optional notes" />
+        <button class="primary-btn" type="submit">
+          {{ editingTradeId ? 'Update trade' : 'Add trade' }}
+        </button>
+        @if (editingTradeId) {
+          <button class="ghost-btn" type="button" (click)="resetTradeForm()">Cancel</button>
+        }
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Symbol</th>
+              <th>Type</th>
+              <th>Qty</th>
+              <th>Price</th>
+              <th>Total</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (trade of trades(); track trade.id) {
+              <tr>
+                <td>{{ trade.tradeDate }}</td>
+                <td>{{ trade.symbol }}</td>
+                <td>
+                  <span class="trade-chip" [class.sell]="trade.tradeType === 'SELL'">
+                    {{ trade.tradeType }}
+                  </span>
+                </td>
+                <td>{{ trade.quantity | number: '1.2-4' }}</td>
+                <td>{{ trade.pricePerQty | number: '1.2-2' }}</td>
+                <td>{{ trade.totalAmount | number: '1.2-2' }}</td>
+                <td>{{ trade.notes || '—' }}</td>
+                <td class="actions">
+                  <button type="button" (click)="editTrade(trade)">Edit</button>
+                  <button type="button" (click)="deleteTrade(trade.id)">Delete</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="empty-cell">No trades found for this filter.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+</section>

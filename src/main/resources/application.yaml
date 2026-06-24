@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: Stock Tracker
+  datasource:
+    url: jdbc:postgresql://localhost:5432/stock_tracker
+    username: postgres
+    password: password
+    driver-class-name: org.postgresql.Driver
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  h2:
+    console:
+      enabled: true
+      settings:
+        web-allow-others: true
+
+server:
+  servlet:
+    context-path: /
+
+app:
+  security:
+    jwt-secret: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    jwt-expiration-minutes: 180
